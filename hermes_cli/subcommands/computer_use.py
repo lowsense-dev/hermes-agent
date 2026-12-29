@@ -10,7 +10,11 @@ from hermes_cli.subcommands._shared import add_json_flag
 def _exit_if_plugin_backend(*, doctor: bool = False) -> None:
     """cua-driver checks do not apply when ``computer_use.backend`` selects another backend: report it
     (running its own ``doctor()`` when asked and it ships one) and exit; return for the built-in."""
-    from plugins.computer_use import DEFAULT_BACKEND, configured_backend_name, get_active_provider
+    try:
+        from plugins.computer_use import DEFAULT_BACKEND, configured_backend_name, get_active_provider
+    except ImportError:
+        print("Computer Use has been removed from this build.")
+        sys.exit(1)
     if configured_backend_name() == DEFAULT_BACKEND:
         return
     try:
@@ -86,7 +90,22 @@ def _cu_perms_status(args) -> None:
     if not getattr(args, "json", False):  # --json: computer_use_status() reports the selected backend itself
         _exit_if_plugin_backend()
     import json as _json
-    from tools.computer_use.permissions import TCC_FIELDS, computer_use_status, stale_tcc_grant_hint
+    try:
+        from tools.computer_use.permissions import TCC_FIELDS, computer_use_status, stale_tcc_grant_hint
+    except ImportError:
+        if bool(getattr(args, "json", False)):
+            print(_json.dumps({
+                "platform": sys.platform,
+                "platform_supported": False,
+                "installed": False,
+                "ready": False,
+                "can_grant": False,
+                "checks": [],
+                "error": "Computer Use has been removed from this build.",
+            }, indent=2, sort_keys=True))
+        else:
+            print("Computer Use has been removed from this build.")
+        sys.exit(1)
     st = computer_use_status()
     if bool(getattr(args, "json", False)):
         print(_json.dumps(st, indent=2, sort_keys=True))

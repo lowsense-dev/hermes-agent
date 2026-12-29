@@ -55,12 +55,18 @@ def _cua_version_summary(raw: str, *, limit: int = 120) -> str:
 
 
 def _resolved_cua_driver_cmd() -> Optional[str]:
-    from tools.computer_use.cua_backend_driver import resolve_cua_driver_cmd
+    try:
+        from tools.computer_use.cua_backend_driver import resolve_cua_driver_cmd
+    except ImportError:
+        return None
     return resolve_cua_driver_cmd()
 
 
 def _cua_driver_env() -> dict:
-    from tools.computer_use.cua_backend import sanitized_cua_driver_env
+    try:
+        from tools.computer_use.cua_backend import sanitized_cua_driver_env
+    except ImportError:
+        return dict(os.environ)
     return sanitized_cua_driver_env()
 
 
@@ -69,7 +75,10 @@ _CUA_DRIVER_CONTRACT_CACHE: dict = {}
 
 def _cua_driver_contract_status(binary: Optional[str] = None) -> dict:
     """Cache the runtime manifest check by binary identity for UI polling."""
-    from tools.computer_use.cua_backend_driver import cua_driver_runtime_contract_status
+    try:
+        from tools.computer_use.cua_backend_driver import cua_driver_runtime_contract_status
+    except ImportError:
+        return {"ready": False, "binary": binary, "version": "", "reason": "Computer Use has been removed from this build."}
     resolved = binary or _resolved_cua_driver_cmd()
     if not resolved:
         return cua_driver_runtime_contract_status(None)
@@ -109,6 +118,11 @@ def install_cua_driver(upgrade: bool = False, show_installer_progress: bool = Tr
     A configured override is validated, never replaced or acquired by PM.
     Unattended callers should use PM ensure directly, without interactive host setup.
     """
+    try:
+        import tools.computer_use.cua_backend_driver  # noqa: F401
+    except ImportError:
+        return _fail("    Computer Use has been removed from this build.")
+
     from pm import ensure
 
     override = os.environ.get("HERMES_CUA_DRIVER_CMD", "").strip()

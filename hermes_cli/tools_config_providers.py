@@ -134,7 +134,10 @@ _PLUGIN_ROW_BUILDERS = {
 def _computer_use_provider_rows() -> list[dict]:
     """Rows for installed computer-use providers other than the built-in ``cua`` (hand-written row with its
     install post-setup). Read from plugin.yaml without importing: an unselected provider stays dormant."""
-    from plugins.computer_use import DEFAULT_BACKEND, discover_computer_use_providers
+    try:
+        from plugins.computer_use import DEFAULT_BACKEND, discover_computer_use_providers
+    except ImportError:
+        return []
 
     return [{"name": name, "badge": "", "tag": desc, "env_vars": [], "computer_use_backend": name}
             for name, desc in discover_computer_use_providers() if name != DEFAULT_BACKEND]

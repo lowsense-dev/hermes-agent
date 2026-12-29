@@ -115,8 +115,13 @@ async def forward(connection, params):
         # titled row never proves it belongs to this exact conversation. Never adopt or retitle
         # it (that would hand one peer another's history), and never refuse every peer whose
         # slug collides: start this identity's own canonical session and leave the old row be.
-        from plugins.platforms.a2a.adapter import _safe_context_slug
-        title = f'a2a-{params["agent"]}-{_safe_context_slug(params["context_id"])}'
+        try:
+            from plugins.platforms.a2a.adapter import _safe_context_slug
+            slug = _safe_context_slug(params["context_id"])
+        except ImportError:
+            import re as _re
+            slug = _re.sub(r"[^a-zA-Z0-9._-]+", "-", str(params["context_id"]))[:64]
+        title = f'a2a-{params["agent"]}-{slug}'
         legacy = store.sessions.get_by_title(title)
         if legacy is not None:
             logger.warning('A2A: pre-authority session %s titled %r has no peer identity; '

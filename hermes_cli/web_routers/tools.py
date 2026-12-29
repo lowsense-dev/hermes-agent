@@ -698,7 +698,14 @@ async def select_terminal_backend(
 async def get_computer_use_status(profile: Optional[str] = None):
     """Computer Use readiness for the desktop card (payload shape: see
     ``tools.computer_use.permissions.computer_use_status``)."""
-    from tools.computer_use.permissions import computer_use_status
+    try:
+        from tools.computer_use.permissions import computer_use_status
+    except ImportError:
+        return {
+            "platform": sys.platform, "platform_supported": False, "installed": False,
+            "version": None, "ready": False, "can_grant": False,
+            "checks": [], "source": None, "error": "computer_use not installed",
+        }
 
     return await scoped_to_thread(profile, computer_use_status)
 

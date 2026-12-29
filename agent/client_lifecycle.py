@@ -122,7 +122,10 @@ class ClientLifecycleMixin:
                     )
 
         def release_computer_use() -> None:
-            from tools.computer_use.tool import release_computer_use_session
+            try:
+                from tools.computer_use.tool import release_computer_use_session
+            except ImportError:
+                return
             release_computer_use_session(task_id)
 
         def forget_file_state() -> None:

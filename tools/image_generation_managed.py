@@ -39,7 +39,10 @@ _FAL_KREA_PREFIX = "fal-ai/krea/"
 
 def managed_backend_for_model(model_id: Optional[str]) -> str:
     """Gateway that serves ``model_id`` under the managed selection (unset → FAL default)."""
-    from plugins.image_gen.krea import KREA_MODEL_IDS
+    try:
+        from plugins.image_gen.krea import KREA_MODEL_IDS
+    except ImportError:
+        KREA_MODEL_IDS = frozenset()
     from tools.image_generation_catalog import FAL_MODELS
 
     candidate = model_id.strip() if isinstance(model_id, str) else ""
@@ -67,9 +70,8 @@ def managed_route(provider: Any, model_id: Any) -> Optional[str]:
 
 def _plugin_rows(name: str) -> list:
     """``list_models()`` of a registered image gen plugin; ``[]`` when unavailable."""
-    from tools.image_generation_tool import _get_plugin_provider
-
     try:
+        from tools.image_generation_tool import _get_plugin_provider
         provider = _get_plugin_provider(name)
         return list(provider.list_models() or []) if provider is not None else []
     except Exception:
